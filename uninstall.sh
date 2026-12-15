@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ==============================================================================
 # BlueFalcon Server WARP — Unified Uninstaller
-# Version: v1.4
+# Version: v1.5
 # Removes WARP wgcf tunnel, configs, /opt/bluefalcon/warp & bf-warp together.
 # ==============================================================================
 
@@ -16,7 +16,7 @@ readonly RED='\033[0;31m'
 readonly BOLD_BLUE='\033[1;34m'
 readonly NC='\033[0m'
 
-WARP_VERSION="v1.4"
+WARP_VERSION="v1.5"
 [[ -f "${INSTALL_DIR}/VERSION" ]] && WARP_VERSION="$(tr -d '[:space:]' < "${INSTALL_DIR}/VERSION")"
 
 has_tty() {

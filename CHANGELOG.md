@@ -1,5 +1,9 @@
 # Changelog
 
+## [v1.5] - 2026-12-15
+### Added
+- **One-Step Web Panel Install:** `install.sh` now honors `BF_AUTO_SETUP=1` (`BF_WARP_TARGET`, `BF_WARP_LICENSE`) so installing WARP from the Web Panel `+ Add Module` setup modal configures and starts the tunnel immediately in one step.
+
 ## [v1.4] - 2026-12-15
 ### Added
 - **Web Panel Parity:** Added inline **Change Routing Mode** (IPv4 Only / IPv6 Only / Dual-Stack) and **Upgrade to WARP+** controls to the Web Panel WARP tab so users can switch routing targets or apply a WARP+ license key anytime without removing WARP first.
