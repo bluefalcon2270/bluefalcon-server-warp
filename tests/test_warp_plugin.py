@@ -82,12 +82,13 @@ def test_warp_plugin_mounts_cleanly_in_panel_core(tmp_path: Path, monkeypatch):
     assert b"WARP IP" in page.data
     assert b"Deployment Terminal" in page.data
 
-    # Trace API returns structured JSON
+    # Trace API returns structured JSON including current_target
     tr = client.get("/warp/api/trace")
     assert tr.status_code == 200
     data = tr.get_json()
-    assert {"is_installed", "interface_up", "v4_vps", "v6_vps", "v4_status", "v6_status"} <= set(data.keys())
+    assert {"is_installed", "interface_up", "current_target", "v4_vps", "v6_vps", "v4_status", "v6_status"} <= set(data.keys())
 
-    # Action validation rejects invalid target & unknown actions
+    # Action validation rejects invalid target, empty WARP+ key, & unknown actions
     assert client.post("/warp/api/action", json={"action": "install", "target": "9"}).status_code == 400
+    assert client.post("/warp/api/action", json={"action": "upgrade_plus", "license": "   "}).status_code == 400
     assert client.post("/warp/api/action", json={"action": "reboot"}).status_code == 400

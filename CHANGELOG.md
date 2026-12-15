@@ -1,5 +1,10 @@
 # Changelog
 
+## [v1.4] - 2026-12-15
+### Added
+- **Web Panel Parity:** Added inline **Change Routing Mode** (IPv4 Only / IPv6 Only / Dual-Stack) and **Upgrade to WARP+** controls to the Web Panel WARP tab so users can switch routing targets or apply a WARP+ license key anytime without removing WARP first.
+- Exposed `current_target` in `/warp/api/trace` and added the `upgrade_plus` action endpoint in `panel_plugin/routes.py` preserving the active routing mode.
+
 ## [v1.3] - 2026-12-15
 ### Changed
 - Unified Server WARP installation and removal: `install.sh` asks for the routing target (`1` IPv4 / `2` IPv6 / `3` Dual-Stack) on fresh install, deploys the `wgcf` tunnel immediately, and opens `bf-warp` directly; `uninstall.sh` removes both the tunnel and CLI together cleanly.

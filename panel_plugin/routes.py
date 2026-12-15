@@ -83,6 +83,22 @@ def _query_cf_trace(family: str) -> tuple[str, str]:
     return status, ip_addr
 
 
+def _detect_current_target() -> str:
+    if WGCF_CONF.is_file():
+        try:
+            for line in WGCF_CONF.read_text(encoding="utf-8", errors="ignore").splitlines():
+                if line.strip().startswith("AllowedIPs"):
+                    val = line.split("=", 1)[1].replace(" ", "").strip()
+                    if val == "0.0.0.0/0":
+                        return "1"
+                    if val == "::/0":
+                        return "2"
+                    return "3"
+        except OSError:
+            pass
+    return "3"
+
+
 def collect_warp_state() -> dict[str, Any]:
     is_installed = WGCF_CONF.is_file()
     iface_up = False
@@ -104,6 +120,7 @@ def collect_warp_state() -> dict[str, Any]:
     return {
         "is_installed": is_installed,
         "interface_up": iface_up,
+        "current_target": _detect_current_target(),
         "v4_vps": v4_vps,
         "v6_vps": v6_vps,
         "v4_status": v4_status,
@@ -148,7 +165,22 @@ def create_blueprint(app: Flask) -> Blueprint:
             raw_license = str(payload.get("license") or "").strip()
             clean_license = re.sub(r"[^A-Za-z0-9\-]", "", raw_license) or "free"
             ok, msg = runner.start_command(
-                title="Install & Configure Cloudflare WARP",
+                title="Configure Cloudflare WARP",
+                cmd=["bash", str(ACTIONS_SCRIPT), "install", target, clean_license],
+                reload_panel_on_success=False,
+            )
+            return jsonify({"ok": ok, "message": msg}), (200 if ok else 409)
+
+        if action == "upgrade_plus":
+            raw_license = str(payload.get("license") or "").strip()
+            clean_license = re.sub(r"[^A-Za-z0-9\-]", "", raw_license)
+            if not clean_license:
+                return jsonify({"ok": False, "error": "Please enter a valid WARP+ license key."}), 400
+            target = str(payload.get("target") or _detect_current_target()).strip()
+            if target not in {"1", "2", "3"}:
+                target = _detect_current_target()
+            ok, msg = runner.start_command(
+                title="Upgrade Cloudflare WARP to WARP+",
                 cmd=["bash", str(ACTIONS_SCRIPT), "install", target, clean_license],
                 reload_panel_on_success=False,
             )
