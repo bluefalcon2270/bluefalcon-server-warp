@@ -1,5 +1,9 @@
 # Changelog
 
+## [v1.2] - 2026-12-15
+### Fixed
+- Guarded `systemctl restart bluefalcon-panel` in `install.sh` and `uninstall.sh` with `BF_FROM_PANEL != 1` so installing or uninstalling from the Web Panel `+ Add Module` store completes cleanly with exit code `0` instead of receiving `SIGTERM` mid-script.
+
 ## [v1.1] - 2026-12-15
 ### Added
 - Built shared WARP routing engine (`core/actions.sh`) downloading official `wgcf` releases directly from GitHub (`amd64`/`arm64`), with 5× registration/generation retries, `setsid` TTY safety, anti-lockout IPv4/IPv6 `lookup main prio 18` rules, `rp_filter = 2`, `accept_ra = 2`, and `@reboot` delayed start cron.
