@@ -1,5 +1,10 @@
 # Changelog
 
+## [v1.3] - 2026-12-15
+### Changed
+- Unified Server WARP installation and removal: `install.sh` asks for the routing target (`1` IPv4 / `2` IPv6 / `3` Dual-Stack) on fresh install, deploys the `wgcf` tunnel immediately, and opens `bf-warp` directly; `uninstall.sh` removes both the tunnel and CLI together cleanly.
+- Redesigned `install.sh`, `cli.sh` (`bf-warp`), and `uninstall.sh` to the unified 50-char minimal layout with smart GitHub version checking, clean `---` divider between live status and menu options, and 5 streamlined actions (`Start / Stop WARP`, `Change Routing Mode`, `Upgrade to WARP+`, `Update Server WARP`, `Uninstall Server WARP`).
+
 ## [v1.2] - 2026-12-15
 ### Fixed
 - Guarded `systemctl restart bluefalcon-panel` in `install.sh` and `uninstall.sh` with `BF_FROM_PANEL != 1` so installing or uninstalling from the Web Panel `+ Add Module` store completes cleanly with exit code `0` instead of receiving `SIGTERM` mid-script.

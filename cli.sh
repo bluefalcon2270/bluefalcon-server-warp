@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ==============================================================================
 # BlueFalcon Server WARP — Standalone CLI (bf-warp)
-# Version: v1.2
+# Version: v1.3
 # Install Path: /opt/bluefalcon/warp
 # Global Shortcut: bf-warp
 # ==============================================================================
@@ -11,7 +11,7 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
 readonly SCRIPT_DIR
 readonly INSTALL_DIR="/opt/bluefalcon/warp"
-readonly PANEL_INSTALLER_URL="https://raw.githubusercontent.com/bluefalcon2270/bluefalcon-server-panel/main/install.sh"
+readonly WARP_VERSION_URL="https://raw.githubusercontent.com/bluefalcon2270/bluefalcon-server-warp/main/VERSION"
 
 # shellcheck source=core/actions.sh
 source "${SCRIPT_DIR}/core/actions.sh"
@@ -19,7 +19,7 @@ source "${SCRIPT_DIR}/core/actions.sh"
 if [[ -f "${SCRIPT_DIR}/VERSION" ]]; then
     WARP_VERSION="$(tr -d '[:space:]' < "${SCRIPT_DIR}/VERSION")"
 else
-    WARP_VERSION="v1.2"
+    WARP_VERSION="v1.3"
 fi
 readonly WARP_VERSION
 readonly DIM='\033[2m'
@@ -34,7 +34,7 @@ restore_tty() {
     { stty sane </dev/tty; } 2>/dev/null || true
 }
 trap restore_tty EXIT
-trap 'restore_tty; echo -e "\n${YELLOW}[!] Interrupted.${NC}\n"; exit 130' INT TERM
+trap 'restore_tty; echo -e "\n${YELLOW}[!] Cancelled.${NC}\n"; exit 130' INT TERM
 
 require_root() {
     if [[ "${EUID}" -ne 0 ]]; then
@@ -66,7 +66,20 @@ pause_prompt() {
     echo ""
 }
 
-draw_warp_status() {
+detect_current_target() {
+    if [[ -f "${WGCF_CONF}" ]]; then
+        local allowed
+        allowed="$(grep -E '^AllowedIPs' "${WGCF_CONF}" | head -n 1 | cut -d= -f2- | tr -d '[:space:]')"
+        if [[ "${allowed}" == "0.0.0.0/0" ]]; then
+            echo "1"; return
+        elif [[ "${allowed}" == "::/0" ]]; then
+            echo "2"; return
+        fi
+    fi
+    echo "3"
+}
+
+draw_status_block() {
     local v4_vps v6_vps v4_trace v6_trace v4_st v4_ip v6_st v6_ip
     v4_vps="$(get_true_vps_ipv4)"
     v6_vps="$(get_true_vps_ipv6)"
@@ -75,126 +88,173 @@ draw_warp_status() {
     IFS='|' read -r v4_st v4_ip <<< "${v4_trace}"
     IFS='|' read -r v6_st v6_ip <<< "${v6_trace}"
 
-    local v4_vps_out v4_warp_out v6_vps_out v6_warp_out
-    if [[ "${v4_st}" == "on" || "${v4_st}" == "plus" ]]; then
-        local tier="WARP"
-        [[ "${v4_st}" == "plus" ]] && tier="WARP+"
-        v4_vps_out="${YELLOW}${v4_vps}${NC}"
-        v4_warp_out="${GREEN}${v4_ip:-Active} (● ${tier})${NC}"
+    local state_badge
+    if is_warp_engine_installed; then
+        if is_warp_interface_up; then
+            state_badge="${GREEN}[Running]${NC}"
+        else
+            state_badge="${RED}[Stopped]${NC}"
+        fi
     else
-        v4_vps_out="${GREEN}${v4_vps} (● Active)${NC}"
-        v4_warp_out="${DIM}OFFLINE${NC}"
+        state_badge="${RED}[Not Configured]${NC}"
+    fi
+
+    echo -e "  WARP      : ${state_badge}"
+    echo ""
+
+    if [[ "${v4_st}" == "on" || "${v4_st}" == "plus" ]]; then
+        printf "  VPS IPv4  : %-22s\n" "${v4_vps}"
+    else
+        printf "  VPS IPv4  : %-22s ${GREEN}[Active]${NC}\n" "${v4_vps}"
     fi
 
     if [[ "${v6_st}" == "on" || "${v6_st}" == "plus" ]]; then
-        local tier6="WARP"
-        [[ "${v6_st}" == "plus" ]] && tier6="WARP+"
-        v6_vps_out="${YELLOW}${v6_vps}${NC}"
-        v6_warp_out="${GREEN}${v6_ip:-Active} (● ${tier6})${NC}"
+        printf "  VPS IPv6  : %-22s\n" "${v6_vps}"
     else
-        v6_vps_out="${GREEN}${v6_vps}${NC}"
-        [[ "${v6_vps}" != "N/A" ]] && v6_vps_out="${GREEN}${v6_vps} (● Active)${NC}"
-        v6_warp_out="${DIM}OFFLINE${NC}"
-    fi
-
-    local eng="Not Installed"
-    if is_warp_engine_installed; then
-        if is_warp_interface_up; then
-            eng="${GREEN}Installed · Running${NC}"
+        if [[ "${v6_vps}" != "N/A" ]]; then
+            printf "  VPS IPv6  : %-22s ${GREEN}[Active]${NC}\n" "${v6_vps}"
         else
-            eng="${YELLOW}Installed · Stopped${NC}"
+            printf "  VPS IPv6  : %-22s\n" "${v6_vps}"
         fi
     fi
 
-    echo -e "${BOLD_BLUE}==============================================================${NC}"
-    echo -e "${BOLD_BLUE}          🦅 BlueFalcon Server WARP (${WARP_VERSION})            ${NC}"
-    echo -e "${BOLD_BLUE}==============================================================${NC}"
-    echo -e "  Engine Status : ${eng}"
-    echo -e "  VPS  (IPv4)   : ${v4_vps_out}"
-    echo -e "  WARP (IPv4)   : ${v4_warp_out}"
-    echo -e "  VPS  (IPv6)   : ${v6_vps_out}"
-    echo -e "  WARP (IPv6)   : ${v6_warp_out}"
-    echo -e "${BOLD_BLUE}--------------------------------------------------------------${NC}"
+    echo ""
+
+    if [[ "${v4_st}" == "on" || "${v4_st}" == "plus" ]]; then
+        local tag4="Active"
+        [[ "${v4_st}" == "plus" ]] && tag4="WARP+"
+        printf "  WARP IPv4 : %-22s ${GREEN}[%s]${NC}\n" "${v4_ip:-Connected}" "${tag4}"
+    else
+        printf "  WARP IPv4 : ${DIM}[Offline]${NC}\n"
+    fi
+
+    if [[ "${v6_st}" == "on" || "${v6_st}" == "plus" ]]; then
+        local tag6="Active"
+        [[ "${v6_st}" == "plus" ]] && tag6="WARP+"
+        printf "  WARP IPv6 : %-22s ${GREEN}[%s]${NC}\n" "${v6_ip:-Connected}" "${tag6}"
+    else
+        printf "  WARP IPv6 : ${DIM}[Offline]${NC}\n"
+    fi
 }
 
-prompt_target() {
-    local __var="$1"
+menu_change_routing_mode() {
+    clear
+    echo -e "${BOLD_BLUE}==================================================${NC}"
+    echo -e "${BOLD_BLUE}               Change Routing Mode                ${NC}"
+    echo -e "${BOLD_BLUE}==================================================${NC}"
     echo ""
-    echo -e "  Select Routing Target:"
-    echo -e "    ${CYAN}1.${NC} IPv4 Only"
-    echo -e "    ${CYAN}2.${NC} IPv6 Only"
-    echo -e "    ${CYAN}3.${NC} Dual-Stack (IPv4 & IPv6) ${DIM}[Recommended]${NC}"
+    echo -e "  ${CYAN}1.${NC} IPv4 Only"
+    echo -e "  ${CYAN}2.${NC} IPv6 Only"
+    echo -e "  ${CYAN}3.${NC} Dual-Stack (IPv4 & IPv6)"
+    echo -e "  ${CYAN}0.${NC} Back"
     echo ""
+
     local t=""
-    read_tty "Select target [1-3] (default 3): " t
-    t="${t:-3}"
-    printf -v "${__var}" '%s' "${t}"
-}
-
-# Rule 9: Lightweight Web Panel delegation
-menu_web_panel() {
-    if command -v bf-panel >/dev/null 2>&1; then
-        if has_tty; then
-            bf-panel </dev/tty
-        else
-            bf-panel
+    while true; do
+        read_tty "Select target [default: 3]: " t
+        t="${t:-3}"
+        if [[ "${t}" == "0" ]]; then
+            return 0
+        elif [[ "${t}" =~ ^[1-3]$ ]]; then
+            break
         fi
-        restore_tty
-        return
-    fi
+        echo -e "${RED}[✖] Invalid option. Choose 0–3.${NC}"
+    done
 
     echo ""
-    echo -e "${YELLOW}[i] The unified BlueFalcon Web Panel (bf-panel) is not installed yet.${NC}"
-    local ans=""
-    read_tty "Install BlueFalcon Server Panel now? [Y/n]: " ans
-    case "${ans:-Y}" in
-        [Nn]*) return ;;
+    action_install_warp "${t}" "free"
+    pause_prompt
+}
+
+menu_upgrade_warp_plus() {
+    clear
+    echo -e "${BOLD_BLUE}==================================================${NC}"
+    echo -e "${BOLD_BLUE}                 Upgrade to WARP+                 ${NC}"
+    echo -e "${BOLD_BLUE}==================================================${NC}"
+    echo ""
+
+    local key=""
+    read_tty "Enter WARP+ License Key (0 to cancel): " key
+    if [[ -z "${key}" || "${key}" == "0" ]]; then
+        return 0
+    fi
+
+    local cur_target
+    cur_target="$(detect_current_target)"
+    echo ""
+    action_install_warp "${cur_target}" "${key}"
+    pause_prompt
+}
+
+menu_update_warp() {
+    clear
+    local latest_ver=""
+    latest_ver="$(curl -fsSL --max-time 6 "${WARP_VERSION_URL}" 2>/dev/null | tr -d '[:space:]' || true)"
+    latest_ver="${latest_ver:-${WARP_VERSION}}"
+
+    echo -e "${BOLD_BLUE}==================================================${NC}"
+    echo -e "${BOLD_BLUE}         🦅 BlueFalcon Server WARP (${WARP_VERSION})         ${NC}"
+    echo -e "${BOLD_BLUE}==================================================${NC}"
+    echo ""
+
+    if [[ "${WARP_VERSION}" == "${latest_ver}" ]]; then
+        echo -e "  Status          : ${GREEN}Up to date${NC}"
+        echo -e "  Current Version : ${BOLD}${WARP_VERSION}${NC}"
+        echo -e "  Latest Version  : ${BOLD}${latest_ver}${NC}"
+        pause_prompt
+        return 0
+    fi
+
+    echo -e "  Status          : ${GREEN}Already installed${NC}"
+    echo -e "  Current Version : ${BOLD}${WARP_VERSION}${NC}"
+    echo -e "  Latest Version  : ${CYAN}${BOLD}${latest_ver}${NC}"
+    echo ""
+
+    local upd=""
+    read_tty "Update BlueFalcon Server WARP to ${latest_ver}? [Y/n]: " upd
+    case "${upd:-Y}" in
+        [Nn]*) return 0 ;;
         *)
-            local tmp
-            tmp="$(mktemp /tmp/bf-panel-XXXXXX.sh)"
-            if curl -fsSL --max-time 20 "${PANEL_INSTALLER_URL}" -o "${tmp}"; then
-                chmod +x "${tmp}"
-                if has_tty; then
-                    bash "${tmp}" </dev/tty
-                else
-                    bash "${tmp}"
-                fi
-                rm -f "${tmp}"
-                restore_tty
+            echo ""
+            BF_NO_LAUNCH=1 BF_NON_INTERACTIVE=1 bash "${INSTALL_DIR}/install.sh"
+            pause_prompt
+            if has_tty; then
+                exec "${INSTALL_DIR}/cli.sh" </dev/tty
             else
-                rm -f "${tmp}"
-                echo -e "${RED}[✖] Failed to download Web Panel installer.${NC}"
-                pause_prompt
+                exec "${INSTALL_DIR}/cli.sh"
             fi
             ;;
     esac
 }
 
 show_help() {
-    echo "BlueFalcon Server WARP CLI (${WARP_VERSION})"
+    echo "BlueFalcon Server WARP (${WARP_VERSION})"
     echo ""
     echo "Usage: bf-warp [command]"
     echo ""
     echo "Commands:"
     echo "  (no args)   Open interactive Server WARP menu"
-    echo "  status      Show True Server IP vs WARP IP trace status"
-    echo "  toggle      Toggle WARP tunnel On/Off"
+    echo "  status      Show True Server IP vs WARP IP status"
+    echo "  toggle      Start / Stop WARP tunnel"
     echo "  version     Show installed version"
     echo "  help        Show this help message"
 }
 
 show_main_menu() {
     clear
-    draw_warp_status
+    echo -e "${BOLD_BLUE}==================================================${NC}"
+    echo -e "${BOLD_BLUE}         🦅 BlueFalcon Server WARP (${WARP_VERSION})         ${NC}"
+    echo -e "${BOLD_BLUE}==================================================${NC}"
     echo ""
-    echo -e "  ${CYAN}1.${NC} Install / Reconfigure WARP (Free)"
-    echo -e "  ${CYAN}2.${NC} Install / Upgrade WARP+ (License Key)"
-    echo -e "  ${CYAN}3.${NC} Toggle WARP On/Off"
-    echo -e "  ${CYAN}4.${NC} Remove WARP Routing Engine"
-    echo -e "  ${DIM}--------------------------------------------------------------${NC}"
-    echo -e "  ${CYAN}5.${NC} Web Panel (${CYAN}bf-panel${NC})"
-    echo -e "  ${CYAN}6.${NC} Update Server WARP"
-    echo -e "  ${CYAN}7.${NC} Uninstall Server WARP"
+    draw_status_block
+    echo ""
+    echo -e "${DIM}--------------------------------------------------${NC}"
+    echo ""
+    echo -e "  ${CYAN}1.${NC} Start / Stop WARP"
+    echo -e "  ${CYAN}2.${NC} Change Routing Mode"
+    echo -e "  ${CYAN}3.${NC} Upgrade to WARP+"
+    echo -e "  ${CYAN}4.${NC} Update Server WARP"
+    echo -e "  ${CYAN}5.${NC} Uninstall Server WARP"
     echo -e "  ${CYAN}0.${NC} Exit"
     echo ""
 }
@@ -211,7 +271,11 @@ main() {
             ;;
         status)
             echo ""
-            draw_warp_status
+            echo -e "${BOLD_BLUE}==================================================${NC}"
+            echo -e "${BOLD_BLUE}         🦅 BlueFalcon Server WARP (${WARP_VERSION})         ${NC}"
+            echo -e "${BOLD_BLUE}==================================================${NC}"
+            echo ""
+            draw_status_block
             echo ""
             exit 0
             ;;
@@ -233,59 +297,21 @@ main() {
     while true; do
         show_main_menu
         local choice=""
-        read_tty "Select option [0-7]: " choice
+        read_tty "Select option [0-5]: " choice
         case "${choice}" in
             1)
-                local t=""
-                prompt_target t
-                if [[ "${t}" =~ ^[1-3]$ ]]; then
+                if ! is_warp_engine_installed; then
+                    menu_change_routing_mode
+                else
                     echo ""
-                    action_install_warp "${t}" "free"
-                else
-                    echo -e "${RED}[✖] Invalid target.${NC}"
+                    action_toggle_warp
+                    pause_prompt
                 fi
-                pause_prompt
                 ;;
-            2)
-                echo ""
-                local key=""
-                read_tty "Enter WARP+ License Key: " key
-                if [[ -n "${key}" ]]; then
-                    local t=""
-                    prompt_target t
-                    if [[ "${t}" =~ ^[1-3]$ ]]; then
-                        echo ""
-                        action_install_warp "${t}" "${key}"
-                    else
-                        echo -e "${RED}[✖] Invalid target.${NC}"
-                    fi
-                else
-                    echo -e "${YELLOW}[!] License key cannot be empty.${NC}"
-                fi
-                pause_prompt
-                ;;
-            3)
-                echo ""
-                action_toggle_warp
-                pause_prompt
-                ;;
-            4)
-                echo ""
-                local c=""
-                read_tty "Remove WARP routing engine & wgcf config from server? [y/N]: " c
-                case "${c}" in
-                    [Yy]|[Yy][Ee][Ss]) action_purge_warp_engine ;;
-                    *) echo -e "${CYAN}[i]${NC} Cancelled." ;;
-                esac
-                pause_prompt
-                ;;
-            5) menu_web_panel ;;
-            6)
-                echo ""
-                BF_NO_LAUNCH=1 BF_NON_INTERACTIVE=1 bash "${INSTALL_DIR}/install.sh"
-                pause_prompt
-                ;;
-            7)
+            2) menu_change_routing_mode ;;
+            3) menu_upgrade_warp_plus ;;
+            4) menu_update_warp ;;
+            5)
                 if [[ -x "${INSTALL_DIR}/uninstall.sh" ]]; then
                     if has_tty; then
                         bash "${INSTALL_DIR}/uninstall.sh" </dev/tty
@@ -299,7 +325,7 @@ main() {
                 fi
                 ;;
             0)
-                echo -e "\n${GREEN}[✔]${NC} Exiting bf-warp.\n"
+                echo -e "\nBye! Run '${CYAN}bf-warp${NC}' anytime.\n"
                 exit 0
                 ;;
             *)

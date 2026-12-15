@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# BlueFalcon Server WARP — Uninstaller
-# Version: v1.2
+# BlueFalcon Server WARP — Unified Uninstaller
+# Version: v1.3
+# Removes WARP wgcf tunnel, configs, /opt/bluefalcon/warp & bf-warp together.
 # ==============================================================================
 
 set -uo pipefail
@@ -12,9 +13,11 @@ readonly PANEL_SERVICE="bluefalcon-panel"
 
 readonly GREEN='\033[0;32m'
 readonly RED='\033[0;31m'
-readonly YELLOW='\033[1;33m'
-readonly CYAN='\033[0;36m'
+readonly BOLD_BLUE='\033[1;34m'
 readonly NC='\033[0m'
+
+WARP_VERSION="v1.3"
+[[ -f "${INSTALL_DIR}/VERSION" ]] && WARP_VERSION="$(tr -d '[:space:]' < "${INSTALL_DIR}/VERSION")"
 
 has_tty() {
     ( exec 3<>/dev/tty ) 2>/dev/null
@@ -31,33 +34,24 @@ if [[ "${EUID}" -ne 0 ]]; then
     exit 1
 fi
 
-PURGE_ENGINE=0
 if [[ "${BF_NON_INTERACTIVE:-0}" != "1" ]] && has_tty; then
+    clear
+    echo -e "${BOLD_BLUE}==================================================${NC}"
+    echo -e "${BOLD_BLUE}           Uninstall Server WARP (${WARP_VERSION})           ${NC}"
+    echo -e "${BOLD_BLUE}==================================================${NC}"
     echo ""
-    echo -e "${YELLOW}[!] WARNING: This will uninstall BlueFalcon Server WARP (${INSTALL_DIR}).${NC}"
+    echo -e "  Removes : WARP tunnel, configs, ${INSTALL_DIR} & bf-warp"
+    echo -e "  Keeps   : All other BlueFalcon tools"
+    echo ""
     ans=""
     read -rp "Uninstall BlueFalcon Server WARP? [y/N]: " ans </dev/tty || true
     case "${ans}" in
         [Yy]|[Yy][Ee][Ss]) ;;
-        *)
-            echo -e "${CYAN}[i]${NC} Uninstall cancelled."
-            exit 0
-            ;;
+        *) exit 0 ;;
     esac
-    if [[ -f /etc/wireguard/wgcf.conf ]]; then
-        purge_ans=""
-        read -rp "Also stop & remove the active WARP wgcf tunnel? [Y/n]: " purge_ans </dev/tty || true
-        case "${purge_ans:-Y}" in
-            [Nn]*) PURGE_ENGINE=0 ;;
-            *) PURGE_ENGINE=1 ;;
-        esac
-    fi
-else
-    # Non-interactive uninstall (e.g. from Web Panel Store): purge tunnel cleanly too
-    [[ -f /etc/wireguard/wgcf.conf ]] && PURGE_ENGINE=1
 fi
 
-if [[ "${PURGE_ENGINE}" -eq 1 && -x "${INSTALL_DIR}/core/actions.sh" ]]; then
+if [[ -x "${INSTALL_DIR}/core/actions.sh" ]]; then
     bash "${INSTALL_DIR}/core/actions.sh" uninstall || true
 fi
 
@@ -68,4 +62,4 @@ if [[ "${BF_FROM_PANEL:-0}" != "1" ]] && command -v systemctl >/dev/null 2>&1 &&
     systemctl restart "${PANEL_SERVICE}" 2>/dev/null || true
 fi
 
-echo -e "${GREEN}[✔] BlueFalcon Server WARP uninstalled cleanly.${NC}"
+echo -e "\n${GREEN}[✔] BlueFalcon Server WARP uninstalled.${NC}\n"
