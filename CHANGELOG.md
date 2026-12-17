@@ -1,5 +1,9 @@
 # Changelog
 
+## [v1.8] - 2026-12-17
+### Changed
+- **Mobile-Polished Top Card & Global Toolbar (`panel_plugin/templates/warp.html`):** Anchored the `ⓘ` info popover cleanly in the mobile card header (never orphaned below stat chips), used the responsive 2-column `.bf-meta-strip` layout, wired `Stop`/`Start`, `WARP Settings`, and `Remove WARP` into the global `.bf-action-bar` previewer, and made `Apply Mode` / `Apply Key` full-width on mobile.
+
 ## [v1.7] - 2026-12-17
 ### Changed
 - **Short Header Title (`panel_plugin/templates/warp.html`):** Shortened panel header title from `Cloudflare WARP` to `WARP` for consistency across the suite.

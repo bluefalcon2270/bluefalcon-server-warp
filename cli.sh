@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ==============================================================================
 # BlueFalcon Server WARP — Standalone CLI (bf-warp)
-# Version: v1.7
+# Version: v1.8
 # Install Path: /opt/bluefalcon/warp
 # Global Shortcut: bf-warp
 # ==============================================================================
@@ -19,7 +19,7 @@ source "${SCRIPT_DIR}/core/actions.sh"
 if [[ -f "${SCRIPT_DIR}/VERSION" ]]; then
     WARP_VERSION="$(tr -d '[:space:]' < "${SCRIPT_DIR}/VERSION")"
 else
-    WARP_VERSION="v1.7"
+    WARP_VERSION="v1.8"
 fi
 readonly WARP_VERSION
 readonly DIM='\033[2m'
