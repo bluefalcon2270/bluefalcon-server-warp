@@ -1,5 +1,9 @@
 # Changelog
 
+## [v1.10] - 2026-12-17
+### Changed
+- **Living Status/Toggle Pill & Gear Settings Popup (`panel_plugin/templates/warp.html`):** Combined WARP status and Stop/Start into one pulsing green/red interactive pill (morphing into `Stop`/`Start` on hover), replaced the inline drawer & overflow menu with a crisp `⚙` Settings popup modal containing `Routing Mode`, `WARP+ License Key`, and a bottom Danger Zone for `Remove WARP`.
+
 ## [v1.9] - 2026-12-17
 ### Fixed
 - **WireGuard & AmneziaWG Connectivity While WARP Is Active (`core/actions.sh`, `install.sh`):** Added explicit `FwMark = 51820`, `prio 17` fwmark policy routing, `iptables`/`ip6tables` `mangle` CONNMARK rules on the native VPS interface, and live `wg set wg0 fwmark 51820` / `awg set awg0 fwmark 51820` tagging so outer VPN handshakes always reply via native `eth0` while client internet traffic still exits through Cloudflare WARP. Existing WARP installs automatically upgrade routing on update or next start.
