@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# BlueFalcon Server WARP — Shared Core Routing Engine
-# Version: v1.10
+# BlueFalcon WARP Server — Shared Core Routing Engine
+# Version: v1.11
 # Pure wgcf + wireguard-tools with anti-lockout IPv4/IPv6 policy routing.
 # Invoked by both cli.sh (bf-warp) and panel_plugin/routes.py.
 # ==============================================================================
@@ -323,7 +323,7 @@ build_warp_config() {
 
     echo -e "${CYAN}[*]${NC} Applying loose rp_filter & IPv6 SLAAC preservation sysctl rules..."
     cat > "${WARP_SYSCTL}" <<'EOF'
-# BlueFalcon Server WARP — Anti-Lockout & Incoming Connection Routing
+# BlueFalcon WARP Server — Anti-Lockout & Incoming Connection Routing
 net.ipv4.conf.all.rp_filter = 2
 net.ipv4.conf.default.rp_filter = 2
 net.ipv6.conf.all.accept_ra = 2

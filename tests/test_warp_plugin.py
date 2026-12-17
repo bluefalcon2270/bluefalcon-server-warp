@@ -1,4 +1,4 @@
-"""End-to-end test verifying Server WARP drop-in plugin inside BlueFalcon Server Panel."""
+"""End-to-end test verifying WARP Server drop-in plugin inside BlueFalcon Server Panel."""
 
 from __future__ import annotations
 

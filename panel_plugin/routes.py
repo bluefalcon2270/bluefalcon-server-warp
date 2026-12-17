@@ -1,4 +1,4 @@
-"""Drop-in Flask Blueprint for BlueFalcon Server WARP."""
+"""Drop-in Flask Blueprint for BlueFalcon WARP Server."""
 
 from __future__ import annotations
 

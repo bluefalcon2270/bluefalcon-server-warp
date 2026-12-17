@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# BlueFalcon Server WARP — Standalone CLI (bf-warp)
-# Version: v1.10
+# BlueFalcon WARP Server — Standalone CLI (bf-warp)
+# Version: v1.11
 # Install Path: /opt/bluefalcon/warp
 # Global Shortcut: bf-warp
 # ==============================================================================
@@ -11,7 +11,7 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
 readonly SCRIPT_DIR
 readonly INSTALL_DIR="/opt/bluefalcon/warp"
-readonly WARP_VERSION_URL="https://raw.githubusercontent.com/bluefalcon2270/bluefalcon-server-warp/main/VERSION"
+readonly WARP_VERSION_URL="https://raw.githubusercontent.com/bluefalcon2270/bluefalcon-warp-server/main/VERSION"
 
 # shellcheck source=core/actions.sh
 source "${SCRIPT_DIR}/core/actions.sh"
@@ -19,7 +19,7 @@ source "${SCRIPT_DIR}/core/actions.sh"
 if [[ -f "${SCRIPT_DIR}/VERSION" ]]; then
     WARP_VERSION="$(tr -d '[:space:]' < "${SCRIPT_DIR}/VERSION")"
 else
-    WARP_VERSION="v1.10"
+    WARP_VERSION="v1.11"
 fi
 readonly WARP_VERSION
 readonly DIM='\033[2m'
@@ -193,7 +193,7 @@ menu_update_warp() {
     latest_ver="${latest_ver:-${WARP_VERSION}}"
 
     echo -e "${BOLD_BLUE}==================================================${NC}"
-    echo -e "${BOLD_BLUE}         🦅 BlueFalcon Server WARP (${WARP_VERSION})         ${NC}"
+    echo -e "${BOLD_BLUE}         🦅 BlueFalcon WARP Server (${WARP_VERSION})         ${NC}"
     echo -e "${BOLD_BLUE}==================================================${NC}"
     echo ""
 
@@ -211,7 +211,7 @@ menu_update_warp() {
     echo ""
 
     local upd=""
-    read_tty "Update BlueFalcon Server WARP to ${latest_ver}? [Y/n]: " upd
+    read_tty "Update BlueFalcon WARP Server to ${latest_ver}? [Y/n]: " upd
     case "${upd:-Y}" in
         [Nn]*) return 0 ;;
         *)
@@ -228,12 +228,12 @@ menu_update_warp() {
 }
 
 show_help() {
-    echo "BlueFalcon Server WARP (${WARP_VERSION})"
+    echo "BlueFalcon WARP Server (${WARP_VERSION})"
     echo ""
     echo "Usage: bf-warp [command]"
     echo ""
     echo "Commands:"
-    echo "  (no args)   Open interactive Server WARP menu"
+    echo "  (no args)   Open interactive WARP Server menu"
     echo "  status      Show True Server IP vs WARP IP status"
     echo "  toggle      Start / Stop WARP tunnel"
     echo "  version     Show installed version"
@@ -243,7 +243,7 @@ show_help() {
 show_main_menu() {
     clear
     echo -e "${BOLD_BLUE}==================================================${NC}"
-    echo -e "${BOLD_BLUE}         🦅 BlueFalcon Server WARP (${WARP_VERSION})         ${NC}"
+    echo -e "${BOLD_BLUE}         🦅 BlueFalcon WARP Server (${WARP_VERSION})         ${NC}"
     echo -e "${BOLD_BLUE}==================================================${NC}"
     echo ""
     draw_status_block
@@ -253,8 +253,8 @@ show_main_menu() {
     echo -e "  ${CYAN}1.${NC} Start / Stop WARP"
     echo -e "  ${CYAN}2.${NC} Change Routing Mode"
     echo -e "  ${CYAN}3.${NC} Upgrade to WARP+"
-    echo -e "  ${CYAN}4.${NC} Update Server WARP"
-    echo -e "  ${CYAN}5.${NC} Uninstall Server WARP"
+    echo -e "  ${CYAN}4.${NC} Update WARP Server"
+    echo -e "  ${CYAN}5.${NC} Uninstall WARP Server"
     echo -e "  ${CYAN}0.${NC} Exit"
     echo ""
 }
@@ -262,7 +262,7 @@ show_main_menu() {
 main() {
     case "${1:-}" in
         version|-v|--version)
-            echo "BlueFalcon Server WARP ${WARP_VERSION}"
+            echo "BlueFalcon WARP Server ${WARP_VERSION}"
             exit 0
             ;;
         help|-h|--help)
@@ -272,7 +272,7 @@ main() {
         status)
             echo ""
             echo -e "${BOLD_BLUE}==================================================${NC}"
-            echo -e "${BOLD_BLUE}         🦅 BlueFalcon Server WARP (${WARP_VERSION})         ${NC}"
+            echo -e "${BOLD_BLUE}         🦅 BlueFalcon WARP Server (${WARP_VERSION})         ${NC}"
             echo -e "${BOLD_BLUE}==================================================${NC}"
             echo ""
             draw_status_block

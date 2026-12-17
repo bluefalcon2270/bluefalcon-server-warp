@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# BlueFalcon Server WARP — Unified Uninstaller
-# Version: v1.10
+# BlueFalcon WARP Server — Unified Uninstaller
+# Version: v1.11
 # Removes WARP wgcf tunnel, configs, /opt/bluefalcon/warp & bf-warp together.
 # ==============================================================================
 
@@ -16,7 +16,7 @@ readonly RED='\033[0;31m'
 readonly BOLD_BLUE='\033[1;34m'
 readonly NC='\033[0m'
 
-WARP_VERSION="v1.10"
+WARP_VERSION="v1.11"
 [[ -f "${INSTALL_DIR}/VERSION" ]] && WARP_VERSION="$(tr -d '[:space:]' < "${INSTALL_DIR}/VERSION")"
 
 has_tty() {
@@ -37,14 +37,14 @@ fi
 if [[ "${BF_NON_INTERACTIVE:-0}" != "1" ]] && has_tty; then
     clear
     echo -e "${BOLD_BLUE}==================================================${NC}"
-    echo -e "${BOLD_BLUE}           Uninstall Server WARP (${WARP_VERSION})           ${NC}"
+    echo -e "${BOLD_BLUE}           Uninstall WARP Server (${WARP_VERSION})           ${NC}"
     echo -e "${BOLD_BLUE}==================================================${NC}"
     echo ""
     echo -e "  Removes : WARP tunnel, configs, ${INSTALL_DIR} & bf-warp"
     echo -e "  Keeps   : All other BlueFalcon tools"
     echo ""
     ans=""
-    read -rp "Uninstall BlueFalcon Server WARP? [y/N]: " ans </dev/tty || true
+    read -rp "Uninstall BlueFalcon WARP Server? [y/N]: " ans </dev/tty || true
     case "${ans}" in
         [Yy]|[Yy][Ee][Ss]) ;;
         *) exit 0 ;;
@@ -62,4 +62,4 @@ if [[ "${BF_FROM_PANEL:-0}" != "1" ]] && command -v systemctl >/dev/null 2>&1 &&
     systemctl restart "${PANEL_SERVICE}" 2>/dev/null || true
 fi
 
-echo -e "\n${GREEN}[✔] BlueFalcon Server WARP uninstalled.${NC}\n"
+echo -e "\n${GREEN}[✔] BlueFalcon WARP Server uninstalled.${NC}\n"

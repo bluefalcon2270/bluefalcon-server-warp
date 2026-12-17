@@ -1,19 +1,19 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# BlueFalcon Server WARP — Unified Installer
-# Version: v1.10
+# BlueFalcon WARP Server — Unified Installer
+# Version: v1.11
 # Install Path: /opt/bluefalcon/warp
 # Global Shortcut: bf-warp
 # ==============================================================================
 
 set -uo pipefail
 
-readonly WARP_REPO="https://github.com/bluefalcon2270/bluefalcon-server-warp.git"
-readonly WARP_VERSION_URL="https://raw.githubusercontent.com/bluefalcon2270/bluefalcon-server-warp/main/VERSION"
+readonly WARP_REPO="https://github.com/bluefalcon2270/bluefalcon-warp-server.git"
+readonly WARP_VERSION_URL="https://raw.githubusercontent.com/bluefalcon2270/bluefalcon-warp-server/main/VERSION"
 readonly INSTALL_DIR="/opt/bluefalcon/warp"
 readonly BIN_CMD="/usr/local/bin/bf-warp"
 readonly PANEL_SERVICE="bluefalcon-panel"
-readonly FALLBACK_VERSION="v1.10"
+readonly FALLBACK_VERSION="v1.11"
 
 readonly GREEN='\033[0;32m'
 readonly RED='\033[0;31m'
@@ -100,6 +100,7 @@ sync_repo() {
     mkdir -p /opt/bluefalcon
     if [[ -d "${INSTALL_DIR}/.git" ]]; then
         echo -e "${CYAN}[*]${NC} Updating ${INSTALL_DIR}..."
+        git -C "${INSTALL_DIR}" remote set-url origin "${WARP_REPO}" 2>/dev/null || true
         git -C "${INSTALL_DIR}" fetch --all --prune
         git -C "${INSTALL_DIR}" reset --hard origin/main
     else
@@ -134,7 +135,7 @@ prompt_routing_target() {
     local __out="$2"
     clear
     echo -e "${BOLD_BLUE}==================================================${NC}"
-    echo -e "${BOLD_BLUE}         🦅 BlueFalcon Server WARP (${ver})         ${NC}"
+    echo -e "${BOLD_BLUE}         🦅 BlueFalcon WARP Server (${ver})         ${NC}"
     echo -e "${BOLD_BLUE}==================================================${NC}"
     echo ""
     echo -e "  ${CYAN}1.${NC} IPv4 Only"
@@ -174,7 +175,7 @@ main() {
         else
             bash "${INSTALL_DIR}/core/actions.sh" refresh-routing || true
         fi
-        echo -e "${GREEN}[✔]${NC} BlueFalcon Server WARP ($(get_local_version)) ready. Command: ${CYAN}bf-warp${NC}"
+        echo -e "${GREEN}[✔]${NC} BlueFalcon WARP Server ($(get_local_version)) ready. Command: ${CYAN}bf-warp${NC}"
         return 0
     fi
 
@@ -189,7 +190,7 @@ main() {
         # Case 1B: Newer version available on GitHub
         clear
         echo -e "${BOLD_BLUE}==================================================${NC}"
-        echo -e "${BOLD_BLUE}         🦅 BlueFalcon Server WARP (${local_ver:-unknown})         ${NC}"
+        echo -e "${BOLD_BLUE}         🦅 BlueFalcon WARP Server (${local_ver:-unknown})         ${NC}"
         echo -e "${BOLD_BLUE}==================================================${NC}"
         echo ""
         echo -e "  Status          : ${GREEN}Already installed${NC}"
@@ -198,7 +199,7 @@ main() {
         echo ""
 
         local upd=""
-        read_tty "Update BlueFalcon Server WARP to ${latest_ver}? [Y/n]: " upd
+        read_tty "Update BlueFalcon WARP Server to ${latest_ver}? [Y/n]: " upd
         case "${upd:-Y}" in
             [Nn]*)
                 launch_cli
@@ -209,7 +210,7 @@ main() {
         # Case 1A: Fresh unified install (CLI + WARP tunnel together)
         clear
         echo -e "${BOLD_BLUE}==================================================${NC}"
-        echo -e "${BOLD_BLUE}         🦅 BlueFalcon Server WARP (${latest_ver})         ${NC}"
+        echo -e "${BOLD_BLUE}         🦅 BlueFalcon WARP Server (${latest_ver})         ${NC}"
         echo -e "${BOLD_BLUE}==================================================${NC}"
         echo ""
         echo -e "  Cloudflare WARP & WARP+ Outbound Routing"
@@ -218,7 +219,7 @@ main() {
         echo ""
 
         local ans=""
-        read_tty "Install BlueFalcon Server WARP (${latest_ver})? [Y/n]: " ans
+        read_tty "Install BlueFalcon WARP Server (${latest_ver})? [Y/n]: " ans
         case "${ans:-Y}" in
             [Nn]*)
                 echo -e "\nCancelled."
@@ -243,7 +244,7 @@ main() {
         bash "${INSTALL_DIR}/core/actions.sh" refresh-routing || true
     fi
 
-    echo -e "\n${GREEN}[✔]${NC} BlueFalcon Server WARP ($(get_local_version)) ready! Use '${CYAN}bf-warp${NC}' anytime."
+    echo -e "\n${GREEN}[✔]${NC} BlueFalcon WARP Server ($(get_local_version)) ready! Use '${CYAN}bf-warp${NC}' anytime."
     sleep 1
     launch_cli
 }

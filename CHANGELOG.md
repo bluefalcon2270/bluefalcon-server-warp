@@ -1,5 +1,10 @@
 # Changelog
 
+## [v1.11] - 2026-12-17
+### Changed
+- **Reordered WARP Layout (`panel_plugin/templates/warp.html`):** Moved **IP Overview** (`Server IP` + `WARP IP`) to the top with the `Routing` and `Plan` chips cleanly placed in its header, and placed the `Cloudflare WARP` status toggle & `⚙` Settings controls bar directly below it.
+- **Project Rename:** Renamed project display name, repository slug, and links to **BlueFalcon WARP Server** (`bluefalcon-warp-server`).
+
 ## [v1.10] - 2026-12-17
 ### Changed
 - **Living Status/Toggle Pill & Gear Settings Popup (`panel_plugin/templates/warp.html`):** Combined WARP status and Stop/Start into one pulsing green/red interactive pill (morphing into `Stop`/`Start` on hover), replaced the inline drawer & overflow menu with a crisp `⚙` Settings popup modal containing `Routing Mode`, `WARP+ License Key`, and a bottom Danger Zone for `Remove WARP`.
@@ -47,4 +52,4 @@
 
 ## [v1.0] - 2026-12-15
 ### Added
-- Initial repository scaffold for **BlueFalcon Server WARP** (Part of the [BlueFalcon Server Suite](https://github.com/bluefalcon2270/bluefalcon-server-suite)).
+- Initial repository scaffold for **BlueFalcon WARP Server** (Part of the [BlueFalcon Server Suite](https://github.com/bluefalcon2270/bluefalcon-server-suite)).
