@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ==============================================================================
 # BlueFalcon Server WARP — Shared Core Routing Engine
-# Version: v1.8
+# Version: v1.9
 # Pure wgcf + wireguard-tools with anti-lockout IPv4/IPv6 policy routing.
 # Invoked by both cli.sh (bf-warp) and panel_plugin/routes.py.
 # ==============================================================================
@@ -88,7 +88,7 @@ install_warp_prereqs() {
     if apt-cache show openresolv >/dev/null 2>&1; then
         dns_pkg="openresolv"
     fi
-    apt-get install -y curl gnupg lsb-release ca-certificates iproute2 wireguard-tools "${dns_pkg}"
+    apt-get install -y curl gnupg lsb-release ca-certificates iproute2 iptables wireguard-tools "${dns_pkg}"
     echo -e "${GREEN}[✔]${NC} Prerequisites installed."
 }
 
@@ -163,6 +163,131 @@ register_warp_account() {
     fi
 }
 
+write_wgcf_conf_file() {
+    local priv_key="$1"
+    local addr="$2"
+    local pub_key="$3"
+    local target="${4:-3}"
+
+    mkdir -p /etc/wireguard
+
+    # Note: Explicitly omit DNS= to prevent systemd-resolved DBus failures on minimal VPS images.
+    cat > "${WGCF_CONF}" <<EOF
+[Interface]
+PrivateKey = ${priv_key}
+Address = ${addr}
+MTU = 1280
+FwMark = 51820
+EOF
+
+    local v4_addr v6_addr v4_eth v6_eth
+    v4_addr="$(get_true_vps_ipv4)"
+    v6_addr="$(get_true_vps_ipv6)"
+    v4_eth="$(ip -4 route show table main 2>/dev/null | awk '/^default/ {for(i=1;i<=NF;i++) if($i=="dev"){print $(i+1); exit}}')"
+    v6_eth="$(ip -6 route show table main 2>/dev/null | awk '/^default/ {for(i=1;i<=NF;i++) if($i=="dev"){print $(i+1); exit}}')"
+    [[ -z "${v6_eth}" ]] && v6_eth="${v4_eth}"
+
+    # Anti-lockout & VPN-coexistence policy routing:
+    # 1) fwmark 51820 -> table main (prio 17) keeps wg0/awg0/inbound-reply outer packets on native eth0
+    # 2) from <VPS_IP> -> table main (prio 18) keeps bound TCP/UDP services reachable on true VPS IP
+    # 3) mangle CONNMARK 51820 on native eth0 preserves inbound replies for all protocols
+    # 4) Live-tag active wg0 / awg0 sockets with fwmark 51820 while inner client traffic routes via WARP
+    if [[ "${target}" == "1" || "${target}" == "3" ]]; then
+        cat >> "${WGCF_CONF}" <<EOF
+PreUp = ip -4 rule delete fwmark 51820 lookup main prio 17 2>/dev/null || true
+PostUp = ip -4 rule add fwmark 51820 lookup main prio 17
+PostDown = ip -4 rule delete fwmark 51820 lookup main prio 17 2>/dev/null || true
+EOF
+        if [[ -n "${v4_addr}" && "${v4_addr}" != "N/A" ]]; then
+            cat >> "${WGCF_CONF}" <<EOF
+PreUp = ip -4 rule delete from ${v4_addr} lookup main prio 18 2>/dev/null || true
+PostUp = ip -4 rule add from ${v4_addr} lookup main prio 18
+PostDown = ip -4 rule delete from ${v4_addr} lookup main prio 18 2>/dev/null || true
+EOF
+        fi
+        if [[ -n "${v4_eth}" ]]; then
+            cat >> "${WGCF_CONF}" <<EOF
+PostUp = iptables -t mangle -C PREROUTING -i ${v4_eth} -m conntrack --ctstate NEW -j CONNMARK --set-mark 51820 2>/dev/null || iptables -t mangle -I PREROUTING 1 -i ${v4_eth} -m conntrack --ctstate NEW -j CONNMARK --set-mark 51820 || true
+PostUp = iptables -t mangle -C OUTPUT -m connmark --mark 51820 -j CONNMARK --restore-mark 2>/dev/null || iptables -t mangle -I OUTPUT 1 -m connmark --mark 51820 -j CONNMARK --restore-mark || true
+PostDown = iptables -t mangle -D PREROUTING -i ${v4_eth} -m conntrack --ctstate NEW -j CONNMARK --set-mark 51820 2>/dev/null || true
+PostDown = iptables -t mangle -D OUTPUT -m connmark --mark 51820 -j CONNMARK --restore-mark 2>/dev/null || true
+EOF
+        fi
+    fi
+
+    if [[ "${target}" == "2" || "${target}" == "3" ]]; then
+        cat >> "${WGCF_CONF}" <<EOF
+PreUp = ip -6 rule delete fwmark 51820 lookup main prio 17 2>/dev/null || true
+PostUp = ip -6 rule add fwmark 51820 lookup main prio 17
+PostDown = ip -6 rule delete fwmark 51820 lookup main prio 17 2>/dev/null || true
+EOF
+        if [[ -n "${v6_addr}" && "${v6_addr}" != "N/A" ]]; then
+            cat >> "${WGCF_CONF}" <<EOF
+PreUp = ip -6 rule delete from ${v6_addr} lookup main prio 18 2>/dev/null || true
+PostUp = ip -6 rule add from ${v6_addr} lookup main prio 18
+PostDown = ip -6 rule delete from ${v6_addr} lookup main prio 18 2>/dev/null || true
+EOF
+        fi
+        if [[ -n "${v6_eth}" ]]; then
+            cat >> "${WGCF_CONF}" <<EOF
+PostUp = ip6tables -t mangle -C PREROUTING -i ${v6_eth} -m conntrack --ctstate NEW -j CONNMARK --set-mark 51820 2>/dev/null || ip6tables -t mangle -I PREROUTING 1 -i ${v6_eth} -m conntrack --ctstate NEW -j CONNMARK --set-mark 51820 || true
+PostUp = ip6tables -t mangle -C OUTPUT -m connmark --mark 51820 -j CONNMARK --restore-mark 2>/dev/null || ip6tables -t mangle -I OUTPUT 1 -m connmark --mark 51820 -j CONNMARK --restore-mark || true
+PostDown = ip6tables -t mangle -D PREROUTING -i ${v6_eth} -m conntrack --ctstate NEW -j CONNMARK --set-mark 51820 2>/dev/null || true
+PostDown = ip6tables -t mangle -D OUTPUT -m connmark --mark 51820 -j CONNMARK --restore-mark 2>/dev/null || true
+EOF
+        fi
+    fi
+
+    cat >> "${WGCF_CONF}" <<'EOF'
+PostUp = (wg set wg0 fwmark 51820 2>/dev/null || true); (awg set awg0 fwmark 51820 2>/dev/null || /usr/local/bin/awg set awg0 fwmark 51820 2>/dev/null || true)
+EOF
+
+    local allowed_ips="0.0.0.0/0,::/0"
+    [[ "${target}" == "1" ]] && allowed_ips="0.0.0.0/0"
+    [[ "${target}" == "2" ]] && allowed_ips="::/0"
+
+    cat >> "${WGCF_CONF}" <<EOF
+
+[Peer]
+PublicKey = ${pub_key}
+AllowedIPs = ${allowed_ips}
+Endpoint = engage.cloudflareclient.com:2408
+EOF
+    chmod 600 "${WGCF_CONF}"
+}
+
+refresh_warp_routing_if_needed() {
+    [[ ! -f "${WGCF_CONF}" ]] && return 0
+    if grep -q "CONNMARK --set-mark 51820" "${WGCF_CONF}" 2>/dev/null; then
+        return 0
+    fi
+    local priv_key addr pub_key allowed target="3" was_up=0
+    priv_key="$(grep -E '^PrivateKey' "${WGCF_CONF}" | cut -d= -f2- | awk '{$1=$1;print}')"
+    addr="$(grep -E '^Address' "${WGCF_CONF}" | cut -d= -f2- | awk '{$1=$1;print}')"
+    pub_key="$(grep -E '^PublicKey' "${WGCF_CONF}" | cut -d= -f2- | awk '{$1=$1;print}')"
+    allowed="$(grep -E '^AllowedIPs' "${WGCF_CONF}" | cut -d= -f2- | awk '{$1=$1;print}')"
+    [[ -z "${priv_key}" || -z "${addr}" || -z "${pub_key}" ]] && return 0
+
+    if [[ "${allowed}" == "0.0.0.0/0" ]]; then
+        target="1"
+    elif [[ "${allowed}" == "::/0" ]]; then
+        target="2"
+    else
+        target="3"
+    fi
+
+    is_warp_interface_up && was_up=1
+    echo -e "${CYAN}[*]${NC} Upgrading WARP policy routing for WireGuard & AmneziaWG coexistence..."
+    if (( was_up == 1 )); then
+        systemctl stop wg-quick@wgcf >/dev/null 2>&1 || wg-quick down wgcf >/dev/null 2>&1 || true
+    fi
+    write_wgcf_conf_file "${priv_key}" "${addr}" "${pub_key}" "${target}"
+    if (( was_up == 1 )); then
+        timeout 60 systemctl --no-ask-password restart wg-quick@wgcf >/dev/null 2>&1 || wg-quick up wgcf >/dev/null 2>&1 || true
+    fi
+    echo -e "${GREEN}[✔]${NC} WARP inbound policy routing upgraded."
+}
+
 build_warp_config() {
     local target="${1:-3}"
     if [[ ! "${target}" =~ ^[1-3]$ ]]; then
@@ -189,58 +314,12 @@ build_warp_config() {
         return 1
     fi
 
-    mkdir -p /etc/wireguard
-
     local priv_key addr pub_key
     priv_key="$(grep -E '^PrivateKey' "${PROFILE_CONF}" | cut -d= -f2- | awk '{$1=$1;print}')"
     addr="$(grep -E '^Address' "${PROFILE_CONF}" | cut -d= -f2- | awk '{$1=$1;print}' | paste -sd, -)"
     pub_key="$(grep -E '^PublicKey' "${PROFILE_CONF}" | cut -d= -f2- | awk '{$1=$1;print}')"
 
-    # Note: Explicitly omit DNS= to prevent systemd-resolved DBus failures on minimal VPS images.
-    cat > "${WGCF_CONF}" <<EOF
-[Interface]
-PrivateKey = ${priv_key}
-Address = ${addr}
-MTU = 1280
-EOF
-
-    local v4_addr v6_addr
-    v4_addr="$(get_true_vps_ipv4)"
-    v6_addr="$(get_true_vps_ipv6)"
-
-    # Anti-lockout policy routing: incoming VPS traffic always replies via native interface
-    if [[ "${target}" == "1" || "${target}" == "3" ]]; then
-        if [[ -n "${v4_addr}" && "${v4_addr}" != "N/A" ]]; then
-            cat >> "${WGCF_CONF}" <<EOF
-PreUp = ip -4 rule delete from ${v4_addr} lookup main prio 18 2>/dev/null || true
-PostUp = ip -4 rule add from ${v4_addr} lookup main prio 18
-PostDown = ip -4 rule delete from ${v4_addr} lookup main prio 18 2>/dev/null || true
-EOF
-        fi
-    fi
-
-    if [[ "${target}" == "2" || "${target}" == "3" ]]; then
-        if [[ -n "${v6_addr}" && "${v6_addr}" != "N/A" ]]; then
-            cat >> "${WGCF_CONF}" <<EOF
-PreUp = ip -6 rule delete from ${v6_addr} lookup main prio 18 2>/dev/null || true
-PostUp = ip -6 rule add from ${v6_addr} lookup main prio 18
-PostDown = ip -6 rule delete from ${v6_addr} lookup main prio 18 2>/dev/null || true
-EOF
-        fi
-    fi
-
-    local allowed_ips="0.0.0.0/0,::/0"
-    [[ "${target}" == "1" ]] && allowed_ips="0.0.0.0/0"
-    [[ "${target}" == "2" ]] && allowed_ips="::/0"
-
-    cat >> "${WGCF_CONF}" <<EOF
-
-[Peer]
-PublicKey = ${pub_key}
-AllowedIPs = ${allowed_ips}
-Endpoint = engage.cloudflareclient.com:2408
-EOF
-    chmod 600 "${WGCF_CONF}"
+    write_wgcf_conf_file "${priv_key}" "${addr}" "${pub_key}" "${target}"
 
     echo -e "${CYAN}[*]${NC} Applying loose rp_filter & IPv6 SLAAC preservation sysctl rules..."
     cat > "${WARP_SYSCTL}" <<'EOF'
@@ -295,6 +374,7 @@ action_toggle_warp() {
         ip link delete wgcf >/dev/null 2>&1 || true
         echo -e "${YELLOW}[!] WARP stopped. Traffic now uses native VPS IP.${NC}"
     else
+        refresh_warp_routing_if_needed || true
         echo -e "${CYAN}[*]${NC} Starting WARP tunnel..."
         systemctl enable --now wg-quick@wgcf >/dev/null 2>&1 || true
         if ! is_warp_interface_up; then
@@ -336,11 +416,12 @@ if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
     cmd="${1:-}"
     shift || true
     case "${cmd}" in
-        install)   action_install_warp "${1:-3}" "${2:-free}" ;;
-        toggle)    action_toggle_warp ;;
-        uninstall) action_purge_warp_engine ;;
+        install)         action_install_warp "${1:-3}" "${2:-free}" ;;
+        toggle)          action_toggle_warp ;;
+        refresh-routing) refresh_warp_routing_if_needed ;;
+        uninstall)       action_purge_warp_engine ;;
         *)
-            echo "Usage: $0 <install [1|2|3] [license]|toggle|uninstall>"
+            echo "Usage: $0 <install [1|2|3] [license]|toggle|refresh-routing|uninstall>"
             exit 1
             ;;
     esac

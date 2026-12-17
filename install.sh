@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ==============================================================================
 # BlueFalcon Server WARP — Unified Installer
-# Version: v1.8
+# Version: v1.9
 # Install Path: /opt/bluefalcon/warp
 # Global Shortcut: bf-warp
 # ==============================================================================
@@ -13,7 +13,7 @@ readonly WARP_VERSION_URL="https://raw.githubusercontent.com/bluefalcon2270/blue
 readonly INSTALL_DIR="/opt/bluefalcon/warp"
 readonly BIN_CMD="/usr/local/bin/bf-warp"
 readonly PANEL_SERVICE="bluefalcon-panel"
-readonly FALLBACK_VERSION="v1.8"
+readonly FALLBACK_VERSION="v1.9"
 
 readonly GREEN='\033[0;32m'
 readonly RED='\033[0;31m'
@@ -171,6 +171,8 @@ main() {
         if [[ "${BF_AUTO_SETUP:-0}" == "1" ]]; then
             echo ""
             bash "${INSTALL_DIR}/core/actions.sh" install "${BF_WARP_TARGET:-3}" "${BF_WARP_LICENSE:-free}" || return $?
+        else
+            bash "${INSTALL_DIR}/core/actions.sh" refresh-routing || true
         fi
         echo -e "${GREEN}[✔]${NC} BlueFalcon Server WARP ($(get_local_version)) ready. Command: ${CYAN}bf-warp${NC}"
         return 0
@@ -237,6 +239,8 @@ main() {
     if [[ "${is_installed}" -eq 0 && -n "${chosen_target}" ]]; then
         echo ""
         bash "${INSTALL_DIR}/core/actions.sh" install "${chosen_target}" "free" || true
+    else
+        bash "${INSTALL_DIR}/core/actions.sh" refresh-routing || true
     fi
 
     echo -e "\n${GREEN}[✔]${NC} BlueFalcon Server WARP ($(get_local_version)) ready! Use '${CYAN}bf-warp${NC}' anytime."

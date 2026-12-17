@@ -1,5 +1,9 @@
 # Changelog
 
+## [v1.9] - 2026-12-17
+### Fixed
+- **WireGuard & AmneziaWG Connectivity While WARP Is Active (`core/actions.sh`, `install.sh`):** Added explicit `FwMark = 51820`, `prio 17` fwmark policy routing, `iptables`/`ip6tables` `mangle` CONNMARK rules on the native VPS interface, and live `wg set wg0 fwmark 51820` / `awg set awg0 fwmark 51820` tagging so outer VPN handshakes always reply via native `eth0` while client internet traffic still exits through Cloudflare WARP. Existing WARP installs automatically upgrade routing on update or next start.
+
 ## [v1.8] - 2026-12-17
 ### Changed
 - **Mobile-Polished Top Card & Global Toolbar (`panel_plugin/templates/warp.html`):** Anchored the `ⓘ` info popover cleanly in the mobile card header (never orphaned below stat chips), used the responsive 2-column `.bf-meta-strip` layout, wired `Stop`/`Start`, `WARP Settings`, and `Remove WARP` into the global `.bf-action-bar` previewer, and made `Apply Mode` / `Apply Key` full-width on mobile.
