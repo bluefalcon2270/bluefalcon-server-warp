@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ==============================================================================
 # BlueFalcon WARP Server — Shared Core Routing Engine
-# Version: v1.12
+# Version: v1.13
 # Pure wgcf + wireguard-tools with anti-lockout IPv4/IPv6 policy routing.
 # Invoked by both cli.sh (bf-warp) and panel_plugin/routes.py.
 # ==============================================================================

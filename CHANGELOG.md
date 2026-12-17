@@ -1,5 +1,9 @@
 # Changelog
 
+## [v1.13] - 2026-12-18
+### Changed
+- **IP Overview Header Layout (`panel_plugin/templates/warp.html`):** Centered the `Routing` and `Plan` pills between `IP Overview` (left) and `Refresh` (right) on desktop; on phone, placed `IP Overview` and `Refresh` on the top row with `Routing` and `Plan` centered side-by-side underneath.
+
 ## [v1.12] - 2026-12-17
 ### Changed
 - **Local Workspace Layout:** Updated `.agents/AGENTS.md` and `tests/test_warp_plugin.py` sibling `Panel` path to match `d:\Dev\Github\BlueFalcon\10- Server Suite\`.
