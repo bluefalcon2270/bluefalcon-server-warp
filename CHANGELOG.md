@@ -1,5 +1,9 @@
 # Changelog
 
+## [v1.12] - 2026-12-17
+### Changed
+- **Local Workspace Layout:** Updated `.agents/AGENTS.md` and `tests/test_warp_plugin.py` sibling `Panel` path to match `d:\Dev\Github\BlueFalcon\10- Server Suite\`.
+
 ## [v1.11] - 2026-12-17
 ### Changed
 - **Reordered WARP Layout (`panel_plugin/templates/warp.html`):** Moved **IP Overview** (`Server IP` + `WARP IP`) to the top with the `Routing` and `Plan` chips cleanly placed in its header, and placed the `Cloudflare WARP` status toggle & `⚙` Settings controls bar directly below it.
