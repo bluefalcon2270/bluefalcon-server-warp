@@ -3,146 +3,182 @@
 {% block header_title %}Cloudflare WARP{% endblock %}
 
 {% block content %}
-<div class="max-w-5xl space-y-6">
+<div class="w-full space-y-5">
     <div id="warp-alert" class="hidden px-4 py-3 rounded-xl text-sm font-medium"></div>
 
-    <!-- True Server IP vs WARP IP (Single Green Circle Rule) -->
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <!-- TRUE SERVER IP -->
-        <div class="material-card p-6">
-            <div class="flex items-center justify-between mb-4">
-                <h3 class="text-sm font-semibold text-white uppercase tracking-wider">True Server IP</h3>
-                <span class="text-[11px] font-mono text-gray-500">main table</span>
-            </div>
-            <div class="space-y-4">
-                <div class="bg-[#2C2C2E] rounded-xl p-3 relative flex items-center justify-center border border-[#3A3A3C]">
-                    <span class="absolute left-4 text-[10px] font-bold uppercase text-gray-500">IPv4</span>
-                    <span id="v4-vps" class="font-mono text-sm text-gray-200">{{ trace.v4_vps }}</span>
-                    <div id="dot-v4-vps" class="absolute right-4 w-3.5 h-3.5 rounded-full {% if trace.v4_status in ['on', 'plus'] %}border border-gray-500{% else %}bg-[#34A853]{% endif %}"></div>
-                </div>
-                <div class="bg-[#2C2C2E] rounded-xl p-3 relative flex items-center justify-center border border-[#3A3A3C]">
-                    <span class="absolute left-4 text-[10px] font-bold uppercase text-gray-500">IPv6</span>
-                    <span id="v6-vps" class="font-mono text-sm text-gray-200 truncate max-w-[65%]">{{ trace.v6_vps }}</span>
-                    <div id="dot-v6-vps" class="absolute right-4 w-3.5 h-3.5 rounded-full {% if trace.v6_status in ['on', 'plus'] or trace.v6_vps == 'N/A' %}border border-gray-500{% else %}bg-[#34A853]{% endif %}"></div>
-                </div>
-            </div>
-        </div>
+    {% set warp_active = (trace.v4_status in ['on', 'plus'] or trace.v6_status in ['on', 'plus'] or trace.interface_up) %}
+    {% set is_plus = (trace.v4_status == 'plus' or trace.v6_status == 'plus') %}
 
-        <!-- WARP IP -->
-        <div class="material-card p-6">
-            <div class="flex items-center justify-between mb-4">
-                <h3 class="text-sm font-semibold text-white uppercase tracking-wider">WARP IP</h3>
-                <button type="button" onclick="refreshWarpTrace()" class="text-xs text-[#A8C7FA] hover:underline">Refresh Trace</button>
-            </div>
-            {% if is_installed %}
-                <div class="space-y-4">
-                    <div class="bg-[#2C2C2E] rounded-xl p-3 relative flex items-center justify-center border border-[#3A3A3C]">
-                        <span class="absolute left-4 text-[10px] font-bold uppercase text-gray-500">IPv4</span>
-                        {% if trace.v4_status in ['on', 'plus'] %}
-                            <span id="v4-warp" class="font-mono text-sm text-gray-200">{{ trace.v4_warp }}</span>
-                            <div id="dot-v4-warp" class="absolute right-4 w-3.5 h-3.5 rounded-full bg-[#34A853]"></div>
-                        {% else %}
-                            <span id="v4-warp" class="font-mono text-sm text-gray-500 font-semibold tracking-wider">OFFLINE</span>
-                            <div id="dot-v4-warp" class="absolute right-4 w-3.5 h-3.5 rounded-full border border-gray-500"></div>
-                        {% endif %}
-                    </div>
-                    <div class="bg-[#2C2C2E] rounded-xl p-3 relative flex items-center justify-center border border-[#3A3A3C]">
-                        <span class="absolute left-4 text-[10px] font-bold uppercase text-gray-500">IPv6</span>
-                        {% if trace.v6_status in ['on', 'plus'] %}
-                            <span id="v6-warp" class="font-mono text-sm text-gray-200 truncate max-w-[65%]">{{ trace.v6_warp }}</span>
-                            <div id="dot-v6-warp" class="absolute right-4 w-3.5 h-3.5 rounded-full bg-[#34A853]"></div>
-                        {% else %}
-                            <span id="v6-warp" class="font-mono text-sm text-gray-500 font-semibold tracking-wider">OFFLINE</span>
-                            <div id="dot-v6-warp" class="absolute right-4 w-3.5 h-3.5 rounded-full border border-gray-500"></div>
-                        {% endif %}
-                    </div>
-                </div>
-            {% else %}
-                <div class="h-[116px] flex items-center justify-center border border-dashed border-[#3A3A3C] rounded-xl bg-[#1F1F22]">
-                    <span class="text-gray-500 text-sm font-medium">WARP Engine Not Configured</span>
-                </div>
-            {% endif %}
-        </div>
-    </div>
-
-    <!-- Engine Controls / Install Form -->
-    <div class="material-card p-6 space-y-5">
+    <!-- Top WARP Status & Controls Card (Unified with OpenVPN / WireGuard / AmneziaWG) -->
+    <div class="material-card p-5 sm:p-6 space-y-5">
         {% if is_installed %}
-            <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-                <div>
-                    <div class="flex items-center gap-2.5 flex-wrap">
-                        <h3 class="text-base font-bold text-white">Engine Controls</h3>
-                        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#2C2C2E] text-[#A8C7FA] border border-[#3A3A3C]">
-                            {% if trace.current_target == '1' %}IPv4 Only{% elif trace.current_target == '2' %}IPv6 Only{% else %}Dual-Stack (IPv4 &amp; IPv6){% endif %}
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <div class="bf-meta-strip">
+                        <span class="bf-meta-chip {{ 'is-ok' if warp_active else 'is-off' }}">
+                            <span class="bf-meta-dot {{ 'bg-[#81C995]' if warp_active else 'bg-[#F28B82]' }}"></span>
+                            <span class="bf-meta-k">Status</span>
+                            <span class="bf-meta-v">{{ 'Active' if warp_active else 'Stopped' }}</span>
                         </span>
-                        {% if trace.v4_status == 'plus' or trace.v6_status == 'plus' %}
-                        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#14331C] text-[#81C995] border border-[#81C995]/40">WARP+</span>
-                        {% endif %}
+                        <span class="bf-meta-chip">
+                            <span class="bf-meta-k">Routing</span>
+                            <span class="bf-meta-v">{% if trace.current_target == '1' %}IPv4 Only{% elif trace.current_target == '2' %}IPv6 Only{% else %}IPv4 + IPv6{% endif %}</span>
+                        </span>
+                        <span class="bf-meta-chip">
+                            <span class="bf-meta-k">Plan</span>
+                            <span class="bf-meta-v">{{ 'WARP+' if is_plus else 'Free' }}</span>
+                        </span>
                     </div>
-                    <p class="text-xs text-gray-400 mt-1">Policy routing protects SSH &amp; incoming VPS connections via <code class="text-[#A8C7FA]">lookup main prio 18</code>.</p>
+                    <button type="button" class="bf-info-tip" data-tip-title="Cloudflare WARP" data-tip="Routes outbound server traffic through Cloudflare WARP while keeping incoming SSH and VPN connections safely reachable on your server's real IP." aria-label="Info about Cloudflare WARP"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></button>
                 </div>
-                <div class="flex flex-wrap gap-3">
-                    {% if trace.v4_status in ['on', 'plus'] or trace.v6_status in ['on', 'plus'] or trace.interface_up %}
-                        <button type="button" onclick="triggerWarpAction({ action: 'toggle' }, 'Stopping WARP tunnel')" style="background-color: #FCE8E6 !important; color: #B3261E !important;" class="hover:opacity-85 px-6 py-2.5 rounded-xl font-bold transition text-sm">Stop</button>
+
+                <div class="flex flex-wrap items-center gap-2">
+                    {% if warp_active %}
+                        <button type="button" onclick="triggerWarpAction({ action: 'toggle' }, 'Stopping WARP')" class="px-4 py-2 rounded-xl bg-[#2C2C2E] hover:bg-[#3A3A3C] border border-[#3A3A3C] text-gray-100 text-xs font-bold transition">Stop</button>
                     {% else %}
-                        <button type="button" onclick="triggerWarpAction({ action: 'toggle' }, 'Starting WARP tunnel')" style="background-color: #E6F4EA !important; color: #137333 !important;" class="hover:opacity-85 px-6 py-2.5 rounded-xl font-bold transition text-sm">Start</button>
+                        <button type="button" onclick="triggerWarpAction({ action: 'toggle' }, 'Starting WARP')" class="px-4 py-2 rounded-xl bg-[#14331C] hover:bg-[#1B4526] border border-[#81C995]/40 text-[#81C995] text-xs font-bold transition">Start</button>
                     {% endif %}
-                    <button type="button" onclick="toggleWarpSettings()" class="bg-[#2C2C2E] border border-[#3A3A3C] hover:bg-[#3A3A3C] text-[#A8C7FA] px-5 py-2.5 rounded-xl font-bold transition text-sm">Routing Mode &amp; WARP+</button>
-                    <button type="button" onclick="confirmPurgeWarp()" class="bg-[#1F1F22] border border-[#3A3A3C] hover:bg-[#2C2C2E] text-gray-200 px-5 py-2.5 rounded-xl font-bold transition text-sm">Remove WARP</button>
+                    <button type="button" onclick="toggleWarpSettings()" class="px-4 py-2 rounded-xl bg-[#243B6B] hover:bg-[#2F4C87] text-white text-xs font-bold border border-[#3B5998] transition">WARP Settings</button>
+                    <button type="button" onclick="confirmPurgeWarp()" class="px-4 py-2 rounded-xl bg-[#3B1A1A] hover:bg-[#522424] text-[#F28B82] text-xs font-bold transition">Remove WARP</button>
                 </div>
             </div>
 
-            <!-- Inline Change Routing Mode & Upgrade to WARP+ -->
-            <div id="warp-settings-panel" class="hidden pt-5 border-t border-[#2C2C2E] grid grid-cols-1 lg:grid-cols-2 gap-5">
-                <form onsubmit="submitWarpReconfigure(event)" class="bg-[#1B1B1E] border border-[#2C2C2E] rounded-xl p-4 space-y-3">
-                    <div>
-                        <h4 class="text-xs font-bold text-white uppercase tracking-wider">Change Routing Mode</h4>
-                        <p class="text-[11px] text-gray-400 mt-0.5">Switch outbound WARP target without removing your profile.</p>
+            <!-- Collapsible Inline WARP Settings (Routing Mode & WARP+ Key) -->
+            <div id="warp-settings-panel" class="hidden pt-5 border-t border-[#2C2C2E] grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <form onsubmit="submitWarpReconfigure(event)" class="bg-[#151517] border border-[#2C2C2E] rounded-xl p-4 space-y-3">
+                    <div class="flex items-center gap-2">
+                        <h4 class="text-xs font-bold text-white uppercase tracking-wider">Routing Mode</h4>
+                        <button type="button" class="bf-info-tip" data-tip-title="Routing Mode" data-tip="Choose whether IPv4, IPv6, or both outbound connections travel through Cloudflare WARP." aria-label="Info about Routing Mode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></button>
                     </div>
-                    <div class="flex flex-col sm:flex-row gap-3">
-                        <select id="warp-reconfig-target" class="flex-1 px-3.5 py-2 rounded-xl text-sm">
+                    <div class="flex flex-col sm:flex-row gap-2.5">
+                        <select id="warp-reconfig-target" class="flex-1 px-3.5 py-2.5 rounded-xl text-sm">
+                            <option value="3" {% if trace.current_target == '3' %}selected{% endif %}>IPv4 + IPv6 (Both)</option>
                             <option value="1" {% if trace.current_target == '1' %}selected{% endif %}>IPv4 Only</option>
                             <option value="2" {% if trace.current_target == '2' %}selected{% endif %}>IPv6 Only</option>
-                            <option value="3" {% if trace.current_target == '3' %}selected{% endif %}>Dual-Stack (IPv4 &amp; IPv6)</option>
                         </select>
-                        <button type="submit" class="bg-[#A8C7FA] hover:bg-[#8AB4F8] text-[#0F0F11] font-bold px-5 py-2 rounded-xl transition text-sm">Apply Mode</button>
+                        <button type="submit" class="px-5 py-2.5 rounded-xl bg-[#A8C7FA] hover:bg-[#8AB4F8] text-[#0F0F11] font-bold text-xs transition shrink-0">Apply Mode</button>
                     </div>
                 </form>
 
-                <form onsubmit="submitWarpPlus(event)" class="bg-[#1B1B1E] border border-[#2C2C2E] rounded-xl p-4 space-y-3">
-                    <div>
-                        <h4 class="text-xs font-bold text-white uppercase tracking-wider">Upgrade to WARP+</h4>
-                        <p class="text-[11px] text-gray-400 mt-0.5">Apply a WARP+ license key while keeping your current routing mode.</p>
+                <form onsubmit="submitWarpPlus(event)" class="bg-[#151517] border border-[#2C2C2E] rounded-xl p-4 space-y-3">
+                    <div class="flex items-center gap-2">
+                        <h4 class="text-xs font-bold text-white uppercase tracking-wider">WARP+ License Key</h4>
+                        <button type="button" class="bf-info-tip" data-tip-title="WARP+ Upgrade" data-tip="Optional license key from the 1.1.1.1 app to unlock WARP+ priority routing without resetting your mode." aria-label="Info about WARP+ Key"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></button>
                     </div>
-                    <div class="flex flex-col sm:flex-row gap-3">
-                        <input id="warp-plus-key" type="text" required placeholder="Enter WARP+ license key" class="flex-1 px-3.5 py-2 rounded-xl text-sm">
-                        <button type="submit" class="bg-[#81C995] hover:bg-[#6DB882] text-[#0F0F11] font-bold px-5 py-2 rounded-xl transition text-sm">Apply Key</button>
+                    <div class="flex flex-col sm:flex-row gap-2.5">
+                        <input id="warp-plus-key" type="text" required placeholder="Enter WARP+ license key" class="flex-1 px-3.5 py-2.5 rounded-xl text-sm font-mono">
+                        <button type="submit" class="px-5 py-2.5 rounded-xl bg-[#81C995] hover:bg-[#6DB882] text-[#0F0F11] font-bold text-xs transition shrink-0">Apply Key</button>
                     </div>
                 </form>
             </div>
         {% else %}
-            <form id="warp-install-form" onsubmit="submitWarpInstall(event)" class="flex flex-col md:flex-row gap-4 items-end">
-                <div class="flex-1 w-full">
-                    <label class="block text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">Target Network</label>
-                    <select id="warp-target" name="target" class="w-full px-4 py-2.5 rounded-xl text-sm">
-                        <option value="3" selected>Dual-Stack (IPv4 &amp; IPv6)</option>
-                        <option value="1">IPv4 Only</option>
-                        <option value="2">IPv6 Only</option>
-                    </select>
+            <form id="warp-install-form" onsubmit="submitWarpInstall(event)" class="space-y-4">
+                <div class="flex items-center gap-2">
+                    <h3 class="text-base font-bold text-white">Setup Cloudflare WARP</h3>
+                    <button type="button" class="bf-info-tip" data-tip-title="Cloudflare WARP" data-tip="Hides your server's outbound IP behind Cloudflare WARP while keeping SSH and incoming VPN traffic working normally." aria-label="Info about WARP setup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></button>
                 </div>
-                <div class="flex-1 w-full">
-                    <label class="block text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">WARP+ License Key (Optional)</label>
-                    <input id="warp-license" type="text" name="license" placeholder="Leave blank for free tier" class="w-full px-4 py-2.5 rounded-xl text-sm">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5 items-end">
+                    <div>
+                        <label class="block text-xs font-bold text-gray-400 uppercase tracking-wider mb-1.5">Routing Mode</label>
+                        <select id="warp-target" name="target" class="w-full px-3.5 py-2.5 rounded-xl text-sm">
+                            <option value="3" selected>IPv4 + IPv6 (Both)</option>
+                            <option value="1">IPv4 Only</option>
+                            <option value="2">IPv6 Only</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-400 uppercase tracking-wider mb-1.5">WARP+ Key (Optional)</label>
+                        <input id="warp-license" type="text" name="license" placeholder="Leave blank for free tier" class="w-full px-3.5 py-2.5 rounded-xl text-sm font-mono">
+                    </div>
+                    <button type="submit" class="w-full md:w-auto px-7 py-2.5 rounded-xl bg-[#A8C7FA] hover:bg-[#8AB4F8] text-[#0F0F11] font-bold text-sm transition h-[42px]">Install WARP</button>
                 </div>
-                <button type="submit" class="bg-[#A8C7FA] hover:bg-[#8AB4F8] text-[#0F0F11] font-bold px-8 py-2.5 rounded-xl transition text-sm h-[42px]">Install WARP</button>
             </form>
         {% endif %}
+    </div>
+
+    <!-- Clean Server IP vs WARP IP Overview -->
+    <div class="material-card p-5 sm:p-6 space-y-4">
+        <div class="flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2">
+                <h3 class="text-sm font-bold text-white">IP Overview</h3>
+                <button type="button" class="bf-info-tip" data-tip-title="Server IP vs WARP IP" data-tip="Server IP is your VPS's real address. When WARP is active, outbound connections exit through the WARP IP shown on the right." aria-label="Info about IP Overview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></button>
+            </div>
+            <button type="button" id="warp-refresh-btn" onclick="refreshWarpTrace()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#1C1C1E] hover:bg-[#2C2C2E] border border-[#2C2C2E] text-xs font-semibold text-gray-200 transition">
+                <svg id="warp-refresh-icon" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+                <span>Refresh</span>
+            </button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <!-- Server IP -->
+            <div class="bg-[#151517] border border-[#2C2C2E] rounded-2xl p-4 space-y-3">
+                <div class="text-[11px] font-bold uppercase tracking-wider text-gray-400">Server IP</div>
+                <div class="space-y-2.5">
+                    <div class="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl bg-[#1C1C1E] border border-[#2C2C2E]">
+                        <span class="text-[11px] font-bold uppercase text-gray-500 shrink-0">IPv4</span>
+                        <span id="v4-vps" class="font-mono text-sm text-gray-100 truncate">{{ trace.v4_vps }}</span>
+                        {% if trace.v4_status not in ['on', 'plus'] %}
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#14331C] text-[#81C995] shrink-0">Active</span>
+                        {% else %}
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#2C2C2E] text-gray-400 shrink-0">Direct</span>
+                        {% endif %}
+                    </div>
+                    <div class="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl bg-[#1C1C1E] border border-[#2C2C2E]">
+                        <span class="text-[11px] font-bold uppercase text-gray-500 shrink-0">IPv6</span>
+                        <span id="v6-vps" class="font-mono text-xs sm:text-sm text-gray-100 truncate">{{ trace.v6_vps }}</span>
+                        {% if trace.v6_status not in ['on', 'plus'] and trace.v6_vps != 'N/A' %}
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#14331C] text-[#81C995] shrink-0">Active</span>
+                        {% else %}
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#2C2C2E] text-gray-400 shrink-0">{{ 'N/A' if trace.v6_vps == 'N/A' else 'Direct' }}</span>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- WARP IP -->
+            <div class="bg-[#151517] border border-[#2C2C2E] rounded-2xl p-4 space-y-3">
+                <div class="text-[11px] font-bold uppercase tracking-wider text-gray-400">WARP IP</div>
+                {% if is_installed %}
+                <div class="space-y-2.5">
+                    <div class="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl bg-[#1C1C1E] border border-[#2C2C2E]">
+                        <span class="text-[11px] font-bold uppercase text-gray-500 shrink-0">IPv4</span>
+                        {% if trace.v4_status in ['on', 'plus'] %}
+                        <span id="v4-warp" class="font-mono text-sm text-gray-100 truncate">{{ trace.v4_warp }}</span>
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#14331C] text-[#81C995] shrink-0">Active</span>
+                        {% else %}
+                        <span id="v4-warp" class="font-mono text-sm text-gray-500">—</span>
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#2C2C2E] text-gray-400 shrink-0">Offline</span>
+                        {% endif %}
+                    </div>
+                    <div class="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl bg-[#1C1C1E] border border-[#2C2C2E]">
+                        <span class="text-[11px] font-bold uppercase text-gray-500 shrink-0">IPv6</span>
+                        {% if trace.v6_status in ['on', 'plus'] %}
+                        <span id="v6-warp" class="font-mono text-xs sm:text-sm text-gray-100 truncate">{{ trace.v6_warp }}</span>
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#14331C] text-[#81C995] shrink-0">Active</span>
+                        {% else %}
+                        <span id="v6-warp" class="font-mono text-sm text-gray-500">—</span>
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#2C2C2E] text-gray-400 shrink-0">Offline</span>
+                        {% endif %}
+                    </div>
+                </div>
+                {% else %}
+                <div class="h-[96px] flex items-center justify-center rounded-xl border border-dashed border-[#3A3A3C] text-gray-500 text-xs font-medium">
+                    WARP is not installed yet
+                </div>
+                {% endif %}
+            </div>
+        </div>
     </div>
 </div>
 
 <script>
     function showWarpAlert(msg, isError) {
+        if (typeof window.bfToast === 'function') {
+            window.bfToast(msg, isError ? 'error' : 'success');
+            return;
+        }
         const el = document.getElementById('warp-alert');
+        if (!el) return;
         el.textContent = msg;
         el.className = isError
             ? 'px-4 py-3 rounded-xl text-sm font-medium bg-red-900/50 border border-red-500 text-red-200'
@@ -168,7 +204,7 @@
                 return;
             }
             if (typeof forceOpenTerminal === 'function') forceOpenTerminal();
-            showWarpAlert(okMsg + ' — streaming live output in Deployment Terminal below.', false);
+            showWarpAlert(okMsg + '…', false);
         } catch (err) {
             showWarpAlert('Request failed: ' + err, true);
         }
@@ -198,14 +234,19 @@
     }
 
     function confirmPurgeWarp() {
-        if (confirm('Stop and remove the WARP routing engine & wgcf config from this server?')) {
-            triggerWarpAction({ action: 'uninstall' }, 'Removing WARP engine');
+        if (confirm('Stop and remove Cloudflare WARP from this server?')) {
+            triggerWarpAction({ action: 'uninstall' }, 'Removing WARP');
         }
     }
 
     async function refreshWarpTrace() {
-        await fetch('/warp/api/trace');
-        window.location.reload();
+        const ic = document.getElementById('warp-refresh-icon');
+        if (ic) ic.classList.add('animate-spin');
+        try {
+            await fetch('/warp/api/trace', { cache: 'no-store' });
+        } finally {
+            window.location.reload();
+        }
     }
 </script>
 {% endblock %}

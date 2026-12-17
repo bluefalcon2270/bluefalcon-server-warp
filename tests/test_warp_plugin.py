@@ -69,17 +69,18 @@ def test_warp_plugin_mounts_cleanly_in_panel_core(tmp_path: Path, monkeypatch):
     )
     assert setup.status_code == 302
 
-    # Dashboard sidebar shows WARP tab + persistent "+" Add Module
+    # Dashboard sidebar shows WARP tab + persistent "+" Add Tools
     dash = client.get("/dashboard")
     assert dash.status_code == 200
     assert b"WARP" in dash.data
-    assert b"Add Module" in dash.data
+    assert b"Add Tools" in dash.data
 
     # WARP UI page renders cleanly extending Panel Core's base.html
     page = client.get("/warp/")
     assert page.status_code == 200
-    assert b"True Server IP" in page.data
+    assert b"Server IP" in page.data
     assert b"WARP IP" in page.data
+    assert b"bf-info-tip" in page.data
     assert b"Deployment Terminal" in page.data
 
     # Trace API returns structured JSON including current_target

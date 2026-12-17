@@ -1,5 +1,9 @@
 # Changelog
 
+## [v1.6] - 2026-12-17
+### Changed
+- **Redesigned WARP Panel UI (`panel_plugin/templates/warp.html`):** Unified the top bar with clean `.bf-meta-chip` status pills (`Status`, `Routing`, `Plan`), replaced technical policy-routing text with a plain-English `ⓘ` info popover, standardized mobile-friendly `Stop`/`Start`, `WARP Settings`, and `Remove WARP` buttons, simplified the `IP Overview` card (`Server IP` vs `WARP IP`), and routed alerts through global floating toasts.
+
 ## [v1.5] - 2026-12-15
 ### Added
 - **One-Step Web Panel Install:** `install.sh` now honors `BF_AUTO_SETUP=1` (`BF_WARP_TARGET`, `BF_WARP_LICENSE`) so installing WARP from the Web Panel `+ Add Module` setup modal configures and starts the tunnel immediately in one step.
