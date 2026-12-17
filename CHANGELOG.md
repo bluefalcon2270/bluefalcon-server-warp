@@ -1,5 +1,9 @@
 # Changelog
 
+## [v1.7] - 2026-12-17
+### Changed
+- **Short Header Title (`panel_plugin/templates/warp.html`):** Shortened panel header title from `Cloudflare WARP` to `WARP` for consistency across the suite.
+
 ## [v1.6] - 2026-12-17
 ### Changed
 - **Redesigned WARP Panel UI (`panel_plugin/templates/warp.html`):** Unified the top bar with clean `.bf-meta-chip` status pills (`Status`, `Routing`, `Plan`), replaced technical policy-routing text with a plain-English `ⓘ` info popover, standardized mobile-friendly `Stop`/`Start`, `WARP Settings`, and `Remove WARP` buttons, simplified the `IP Overview` card (`Server IP` vs `WARP IP`), and routed alerts through global floating toasts.
