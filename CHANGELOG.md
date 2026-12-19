@@ -1,5 +1,9 @@
 # Changelog
 
+## [v1.14] - 2026-12-19
+### Changed
+- **Unified Server Suite Compatibility:** Updated plugin test imports and README links to point to the unified **BlueFalcon Server Suite v10.0** (`bluefalcon-server-suite`).
+
 ## [v1.13] - 2026-12-18
 ### Changed
 - **IP Overview Header Layout (`panel_plugin/templates/warp.html`):** Centered the `Routing` and `Plan` pills between `IP Overview` (left) and `Refresh` (right) on desktop; on phone, placed `IP Overview` and `Refresh` on the top row with `Routing` and `Plan` centered side-by-side underneath.
